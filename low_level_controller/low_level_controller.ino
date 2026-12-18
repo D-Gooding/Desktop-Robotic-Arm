@@ -1,24 +1,61 @@
+#include <Wire.h>
+#include <Adafruit_PWMServoDriver.h>
+#include <ArduinoJson.h>
 
-#include "enums/robotic_joints.h"
+#include "servo_definitions/robotic_joints.h"
 
-/*
-* Servo pulse mappings
-* DS3225 (Large 25 kg servo) -> 0,180 degrees | 600,2870
-* MG996R (Normal servo) -> 0, 180 degrees | 600, 2900 (middle 1750) 
-* SG90 (small 9g servo) -> 0, 180 degrees | 700, 3000 (middle 1850)
-*/
+Adafruit_PWMServoDriver pwm = Adafruit_PWMServoDriver(0x40);
 
+void move_servo_to_angle(RobotJoint joint_enum, double angle){
+  const ServoConfig& servo_data = getServoConfig(joint_enum);
 
-//void map_angle_to_pulse(double angle):
+  int pulseWidth = map(angle, servo_data.minAngle, servo_data.maxAngle, servo_data.minPulse, servo_data.maxPulse);
+  pwm.writeMicroseconds(servo_data.channel, pulseWidth);
+
+}
+
 
 
 
 void setup() {
-  // put your setup code here, to run once:
+  Serial.begin(9600);
+
+  pwm.begin();
+  pwm.setPWMFreq(50);
+  delay(30);
+  move_servo_to_angle(RobotJoint::ELBOW,90);
+
 
 }
 
 void loop() {
-  // put your main code here, to run repeatedly:
+  if(Serial.available() > 0){
+    JsonDocument doc;
+
+    DeserializationError error = deserializeJson(doc, Serial);
+
+    // Test if parsing succeeds.
+    if (error) {
+      Serial.print(F("deserializeJson() failed: "));
+      Serial.println(error.f_str());
+      return;
+    }
+
+    int base_angle = doc["BASE"].as<int>();
+    int shoulder_angle = doc["SHOULDER"].as<int>();
+    int elbow_angle = doc["ELBOW"].as<int>();
+    int wrist_angle = doc["WRIST"].as<int>();
+    int hand_angle = doc["HAND"].as<int>();
+
+    move_servo_to_angle(RobotJoint::BASE,base_angle);
+    move_servo_to_angle(RobotJoint::SHOULDER,shoulder_angle);
+    move_servo_to_angle(RobotJoint::ELBOW,elbow_angle);
+    move_servo_to_angle(RobotJoint::WRIST,wrist_angle);
+    move_servo_to_angle(RobotJoint::HAND,hand_angle);
+
+    while (Serial.available()) {
+      Serial.read();
+    }
+  }
 
 }
