@@ -1,0 +1,1 @@
+{"BASE": 90, "SHOULDER": 0, "ELBOW": 180, "WRIST": 90, "HAND": 90}
