@@ -1,0 +1,110 @@
+
+cmake_minimum_required(VERSION 3.24)
+
+project(
+    RobotController
+    VERSION 1.0.0
+    DESCRIPTION "High-level robot control and kinematics"
+    LANGUAGES CXX
+)
+
+# --------------------------------------------------
+# C++ Standard
+# --------------------------------------------------
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# --------------------------------------------------
+# Build Options
+# --------------------------------------------------
+
+option(ROBOT_BUILD_TESTS "Build unit tests" ON)
+
+# --------------------------------------------------
+# Dependencies
+# --------------------------------------------------
+
+# Add dependencies here as required.
+# find_package(Eigen3 REQUIRED)
+
+# --------------------------------------------------
+# Kinematics Library
+# --------------------------------------------------
+
+add_library(robot_kinematics
+    src/kinematics/kinematics.cpp
+)
+
+add_library(robot::kinematics ALIAS robot_kinematics)
+
+target_include_directories(robot_kinematics
+    PUBLIC
+        $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>
+)
+
+target_compile_features(robot_kinematics
+    PUBLIC cxx_std_20
+)
+
+# --------------------------------------------------
+# Controller Library
+# --------------------------------------------------
+
+add_library(robot_controller
+    src/controller/controller.cpp
+)
+
+add_library(robot::controller ALIAS robot_controller)
+
+target_include_directories(robot_controller
+    PUBLIC
+        $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>
+)
+
+target_link_libraries(robot_controller
+    PUBLIC
+        robot::kinematics
+)
+
+# --------------------------------------------------
+# Communication Library
+# --------------------------------------------------
+
+add_library(robot_communication
+    src/communication/communication.cpp
+)
+
+add_library(robot::communication ALIAS robot_communication)
+
+target_include_directories(robot_communication
+    PUBLIC
+        $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>
+)
+
+# --------------------------------------------------
+# Application
+# --------------------------------------------------
+
+add_executable(robot_app
+    src/main.cpp
+)
+
+target_link_libraries(robot_app
+    PRIVATE
+        robot::controller
+        robot::communication
+)
+
+# --------------------------------------------------
+# Testing
+# --------------------------------------------------
+
+if(ROBOT_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
